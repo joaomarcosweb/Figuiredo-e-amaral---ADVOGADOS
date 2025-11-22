@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Figueiredo & Amaral | Sociedade de Advogados</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Leaflet CSS (Map) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gold: {
+                            100: '#F9F1D8',
+                            300: '#EAD08E',
+                            500: '#D4AF37', // Classic Gold
+                            600: '#AA8C2C',
+                            700: '#806921',
+                        },
+                        dark: {
+                            900: '#0a0a0a',
+                            800: '#141414',
+                            700: '#1f1f1f',
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"Lato"', 'sans-serif'],
+                    },
+                    backgroundImage: {
+                        'hero-pattern': "linear-gradient(to bottom, rgba(10,10,10,0.85), rgba(10,10,10,0.7)), url('https://images.unsplash.com/photo-1589829085413-56de8ae18c73?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80')",
+                        'gold-gradient': 'linear-gradient(135deg, #D4AF37 0%, #F9F1D8 50%, #AA8C2C 100%)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styles for Flip Cards and Animations */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Gold Text Gradient Effect */
+        .text-gold-gradient {
+            background: linear-gradient(to right, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Smooth reveal animation classes */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Map height */
+        #map { height: 300px; width: 100%; z-index: 1; }
+    </style>
+</head>
+<body class="bg-dark-900 text-gray-300 font-sans antialiased overflow-x-hidden selection:bg-gold-500 selection:text-white">
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed w-full z-50 transition-all duration-300 bg-dark-900/90 backdrop-blur-md border-b border-white/10">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" class="text-2xl font-serif text-gold-500 tracking-wider font-bold">
+                F&A <span class="text-sm font-sans font-light text-gray-400 block -mt-1">Figueiredo & Amaral</span>
+            </a>
+            
+            <div class="hidden md:flex space-x-8 items-center text-sm uppercase tracking-widest">
+                <a href="#sobre" class="hover:text-gold-400 transition-colors">Sobre</a>
+                <a href="#areas" class="hover:text-gold-400 transition-colors">Áreas</a>
+                <a href="#interatividade" class="hover:text-gold-400 transition-colors">Ferramentas</a>
+                <a href="#blog" class="hover:text-gold-400 transition-colors">Blog</a>
+                <a href="#contato" class="px-6 py-2 border border-gold-500 text-gold-500 hover:bg-gold-500 hover:text-dark-900 transition-all duration-300">
+                    Falar com Advogado
+                </a>
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button id="mobile-menu-btn" class="md:hidden text-gold-500 text-2xl">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        
+        <!-- Mobile Menu Overlay -->
+        <div id="mobile-menu" class="hidden absolute top-full left-0 w-full bg-dark-800 border-b border-gold-600/30 flex-col p-6 space-y-4 shadow-2xl">
+            <a href="#sobre" class="block text-center py-2 hover:text-gold-400">Sobre</a>
+            <a href="#areas" class="block text-center py-2 hover:text-gold-400">Áreas de Atuação</a>
+            <a href="#interatividade" class="block text-center py-2 hover:text-gold-400">Diagnóstico & Simulador</a>
+            <a href="#contato" class="block text-center py-3 bg-gold-600 text-dark-900 font-bold">Agendar Consulta</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative min-h-screen flex items-center justify-center bg-hero-pattern bg-cover bg-center bg-fixed bg-no-repeat">
+        <div class="absolute inset-0 bg-black/50"></div>
+        
+        <div class="relative container mx-auto px-6 text-center pt-20">
+            <!-- Premium Badge -->
+            <div class="inline-flex items-center gap-3 border border-gold-500/50 bg-black/40 backdrop-blur-sm px-6 py-2 rounded-full mb-8 reveal">
+                <i class="fas fa-scale-balanced text-gold-400"></i>
+                <span class="text-sm font-light text-gray-200 uppercase tracking-wide">Equipe experiente, atendimento sigiloso e estratégias sob medida</span>
+            </div>
+
+            <h1 class="text-4xl md:text-6xl lg:text-7xl font-serif font-bold text-white mb-6 leading-tight reveal" style="transition-delay: 100ms;">
+                Segurança jurídica com <br>
+                <span class="text-gold-gradient">precisão, estratégia e total discrição.</span>
+            </h1>
+
+            <p class="text-lg md:text-xl text-gray-300 max-w-2xl mx-auto mb-10 font-light reveal" style="transition-delay: 200ms;">
+                Atuação especializada em Direito Empresarial, Civil e Trabalhista com foco em soluções rápidas, sólidas e altamente personalizadas.
+            </p>
+
+            <div class="flex flex-col md:flex-row justify-center gap-4 reveal" style="transition-delay: 300ms;">
+                <a href="#contato" class="px-8 py-4 bg-gold-600 text-dark-900 font-bold uppercase tracking-wider hover:bg-gold-500 transition-all shadow-[0_0_20px_rgba(212,175,55,0.3)]">
+                    Agendar Consulta
+                </a>
+                <a href="https://wa.me/5531998214343" target="_blank" class="px-8 py-4 border border-white text-white hover:bg-white hover:text-dark-900 font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2">
+                    <i class="fab fa-whatsapp"></i> Falar com um Advogado
+                </a>
+            </div>
+        </div>
+        
+        <!-- Scroll Down Indicator -->
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce text-gold-500">
+            <i class="fas fa-chevron-down text-2xl"></i>
+        </div>
+    </header>
+
+    <!-- Section 2: Sobre o Escritório -->
+    <section id="sobre" class="py-20 bg-dark-800">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col lg:flex-row items-center gap-12">
+                <!-- Image -->
+                <div class="lg:w-1/2 relative reveal">
+                    <div class="absolute -top-4 -left-4 w-24 h-24 border-t-2 border-l-2 border-gold-500"></div>
+                    <div class="absolute -bottom-4 -right-4 w-24 h-24 border-b-2 border-r-2 border-gold-500"></div>
+                    <img src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1632&q=80" alt="Sócios do Figueiredo & Amaral" class="w-full h-auto grayscale hover:grayscale-0 transition-all duration-700 shadow-2xl object-cover">
+                </div>
+                
+                <!-- Content -->
+                <div class="lg:w-1/2 reveal" style="transition-delay: 200ms;">
+                    <span class="text-gold-500 font-bold uppercase tracking-widest text-sm mb-2 block">Sobre o Escritório</span>
+                    <h2 class="text-3xl md:text-4xl font-serif text-white mb-6">Excelência jurídica conduzida por especialistas.</h2>
+                    
+                    <p class="text-gray-400 mb-6 leading-relaxed">
+                        O <strong class="text-gold-100">Figueiredo & Amaral Sociedade de Advogados</strong> reúne uma equipe de especialistas com ampla experiência em demandas empresariais, conflitos cíveis e relações trabalhistas.
+                    </p>
+                    <p class="text-gray-400 mb-8 leading-relaxed">
+                        O escritório atua com seriedade, estratégia e total compromisso com os interesses dos clientes, oferecendo soluções jurídicas eficientes, atualizadas e inteligentes.
+                    </p>
+
+                    <!-- Highlights -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex items-center gap-3 text-gray-300">
+                            <i class="fas fa-check text-gold-500"></i> <span>Atuação consultiva e contenciosa</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-gray-300">
+                            <i class="fas fa-chess-knight text-gold-500"></i> <span>Soluções estratégicas</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-gray-300">
+                            <i class="fas fa-user-shield text-gold-500"></i> <span>Atendimento personalizado</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-gray-300">
+                            <i class="fas fa-file-contract text-gold-500"></i> <span>Análise jurídica detalhada</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-gray-300">
+                            <i class="fas fa-lock text-gold-500"></i> <span>Sigilo absoluto</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: Chamada Estratégica (Parallax) -->
+    <section class="py-24 bg-fixed bg-cover bg-center relative" style="background-image: url('https://images.unsplash.com/photo-1450101499163-c8848c66ca85?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');">
+        <div class="absolute inset-0 bg-dark-900/90"></div>
+        <div class="container mx-auto px-6 relative z-10 text-center reveal">
+            <h2 class="text-3xl md:text-5xl font-serif text-white mb-6 font-bold">Previsão, proteção e respostas rápidas para cada desafio jurídico.</h2>
+            <p class="text-xl text-gray-300 max-w-3xl mx-auto mb-10 font-light">
+                Cada caso exige profundidade, visão estratégica e domínio técnico. Aqui, o atendimento vai além da burocracia: é planejamento jurídico de alto nível, com foco em segurança e tomada de decisão.
+            </p>
+            <a href="#areas" class="inline-block px-10 py-4 border-2 border-gold-500 text-gold-500 hover:bg-gold-500 hover:text-dark-900 font-bold uppercase tracking-wider transition-colors duration-300">
+                Conheça as áreas de atuação
+            </a>
+        </div>
+    </section>
+
+    <!-- Section 4: Áreas de Atuação (Interactive Flip Cards) -->
+    <section id="areas" class="py-20 bg-dark-900">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <span class="text-gold-500 font-bold uppercase tracking-widest text-sm">Especialidades</span>
+                <h2 class="text-3xl md:text-5xl font-serif text-white mt-2">Atuação completa e estratégica</h2>
+                <p class="text-gray-400 mt-4 max-w-xl mx-auto"><small>Toque ou clique nos cards para ver mais detalhes</small></p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Card 1 -->
+                <div class="group h-80 perspective-1000 cursor-pointer reveal" onclick="this.querySelector('.flip-card-inner').classList.toggle('rotate-y-180')">
+                    <div class="flip-card-inner relative w-full h-full transition-transform duration-700 transform-style-3d shadow-lg border border-gray-800 hover:border-gold-600/50">
+                        <!-- Front -->
+                        <div class="absolute w-full h-full backface-hidden bg-dark-800 flex flex-col items-center justify-center p-8 text-center">
+                            <i class="fas fa-building text-4xl text-gold-500 mb-6"></i>
+                            <h3 class="text-xl font-serif text-white mb-2">Direito Empresarial</h3>
+                            <p class="text-sm text-gray-400">Proteção societária e contratos.</p>
+                            <span class="mt-6 text-gold-500 text-xs uppercase tracking-widest border-b border-gold-500 pb-1">Ver Detalhes</span>
+                        </div>
+                        <!-- Back -->
+                        <div class="absolute w-full h-full backface-hidden bg-gold-600 text-dark-900 rotate-y-180 p-8 flex flex-col items-center justify-center text-center">
+                            <h3 class="text-lg font-bold mb-4 uppercase">Empresarial</h3>
+                            <p class="text-sm leading-relaxed font-semibold">
+                                Consultoria contínua para empresas, elaboração de contratos, proteção societária, prevenção de riscos e suporte jurídico estratégico.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="group h-80 perspective-1000 cursor-pointer reveal" style="transition-delay: 100ms;" onclick="this.querySelector('.flip-card-inner').classList.toggle('rotate-y-180')">
+                    <div class="flip-card-inner relative w-full h-full transition-transform duration-700 transform-style-3d shadow-lg border border-gray-800 hover:border-gold-600/50">
+                        <div class="absolute w-full h-full backface-hidden bg-dark-800 flex flex-col items-center justify-center p-8 text-center">
+                            <i class="fas fa-gavel text-4xl text-gold-500 mb-6"></i>
+                            <h3 class="text-xl font-serif text-white mb-2">Direito Civil</h3>
+                            <p class="text-sm text-gray-400">Disputas e Responsabilidade Civil.</p>
+                            <span class="mt-6 text-gold-500 text-xs uppercase tracking-widest border-b border-gold-500 pb-1">Ver Detalhes</span>
+                        </div>
+                        <div class="absolute w-full h-full backface-hidden bg-gold-600 text-dark-900 rotate-y-180 p-8 flex flex-col items-center justify-center text-center">
+                            <h3 class="text-lg font-bold mb-4 uppercase">Civil</h3>
+                            <p class="text-sm leading-relaxed font-semibold">
+                                Atuação em disputas contratuais, indenizações, cobranças, responsabilidade civil e conflitos patrimoniais.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="group h-80 perspective-1000 cursor-pointer reveal" style="transition-delay: 200ms;" onclick="this.querySelector('.flip-card-inner').classList.toggle('rotate-y-180')">
+                    <div class="flip-card-inner relative w-full h-full transition-transform duration-700 transform-style-3d shadow-lg border border-gray-800 hover:border-gold-600/50">
+                        <div class="absolute w-full h-full backface-hidden bg-dark-800 flex flex-col items-center justify-center p-8 text-center">
+                            <i class="fas fa-briefcase text-4xl text-gold-500 mb-6"></i>
+                            <h3 class="text-xl font-serif text-white mb-2">Direito Trabalhista</h3>
+                            <p class="text-sm text-gray-400">Defesa de empresas e trabalhadores.</p>
+                            <span class="mt-6 text-gold-500 text-xs uppercase tracking-widest border-b border-gold-500 pb-1">Ver Detalhes</span>
+                        </div>
+                        <div class="absolute w-full h-full backface-hidden bg-gold-600 text-dark-900 rotate-y-180 p-8 flex flex-col items-center justify-center text-center">
+                            <h3 class="text-lg font-bold mb-4 uppercase">Trabalhista</h3>
+                            <p class="text-sm leading-relaxed font-semibold">
+                                Compliance trabalhista, defesa de empresas e acordos. Atuação especializada também em ações individuais.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="group h-80 perspective-1000 cursor-pointer reveal" onclick="this.querySelector('.flip-card-inner').classList.toggle('rotate-y-180')">
+                    <div class="flip-card-inner relative w-full h-full transition-transform duration-700 transform-style-3d shadow-lg border border-gray-800 hover:border-gold-600/50">
+                        <div class="absolute w-full h-full backface-hidden bg-dark-800 flex flex-col items-center justify-center p-8 text-center">
+                            <i class="fas fa-users text-4xl text-gold-500 mb-6"></i>
+                            <h3 class="text-xl font-serif text-white mb-2">Família & Sucessões</h3>
+                            <p class="text-sm text-gray-400">Divórcios e inventários.</p>
+                            <span class="mt-6 text-gold-500 text-xs uppercase tracking-widest border-b border-gold-500 pb-1">Ver Detalhes</span>
+                        </div>
+                        <div class="absolute w-full h-full backface-hidden bg-gold-600 text-dark-900 rotate-y-180 p-8 flex flex-col items-center justify-center text-center">
+                            <h3 class="text-lg font-bold mb-4 uppercase">Família</h3>
+                            <p class="text-sm leading-relaxed font-semibold">
+                                Divórcios, guarda, inventários, acordos familiares e planejamento sucessório.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 5 -->
+                <div class="group h-80 perspective-1000 cursor-pointer reveal" style="transition-delay: 100ms;" onclick="this.querySelector('.flip-card-inner').classList.toggle('rotate-y-180')">
+                    <div class="flip-card-inner relative w-full h-full transition-transform duration-700 transform-style-3d shadow-lg border border-gray-800 hover:border-gold-600/50">
+                        <div class="absolute w-full h-full backface-hidden bg-dark-800 flex flex-col items-center justify-center p-8 text-center">
+                            <i class="fas fa-file-signature text-4xl text-gold-500 mb-6"></i>
+                            <h3 class="text-xl font-serif text-white mb-2">Assessoria Mensal</h3>
+                            <p class="text-sm text-gray-400">Suporte jurídico contínuo.</p>
+                            <span class="mt-6 text-gold-500 text-xs uppercase tracking-widest border-b border-gold-500 pb-1">Ver Detalhes</span>
+                        </div>
+                        <div class="absolute w-full h-full backface-hidden bg-gold-600 text-dark-900 rotate-y-180 p-8 flex flex-col items-center justify-center text-center">
+                            <h3 class="text-lg font-bold mb-4 uppercase">Assessoria</h3>
+                            <p class="text-sm leading-relaxed font-semibold">
+                                Para empresas que buscam suporte mensal e preventivo em todas as áreas legais, garantindo segurança operacional.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 6 -->
+                <div class="group h-80 perspective-1000 cursor-pointer reveal" style="transition-delay: 200ms;" onclick="this.querySelector('.flip-card-inner').classList.toggle('rotate-y-180')">
+                    <div class="flip-card-inner relative w-full h-full transition-transform duration-700 transform-style-3d shadow-lg border border-gray-800 hover:border-gold-600/50">
+                        <div class="absolute w-full h-full backface-hidden bg-dark-800 flex flex-col items-center justify-center p-8 text-center">
+                            <i class="fas fa-handshake text-4xl text-gold-500 mb-6"></i>
+                            <h3 class="text-xl font-serif text-white mb-2">Mediação</h3>
+                            <p class="text-sm text-gray-400">Soluções sem processos.</p>
+                            <span class="mt-6 text-gold-500 text-xs uppercase tracking-widest border-b border-gold-500 pb-1">Ver Detalhes</span>
+                        </div>
+                        <div class="absolute w-full h-full backface-hidden bg-gold-600 text-dark-900 rotate-y-180 p-8 flex flex-col items-center justify-center text-center">
+                            <h3 class="text-lg font-bold mb-4 uppercase">Mediação</h3>
+                            <p class="text-sm leading-relaxed font-semibold">
+                                Soluções inteligentes e conciliação para evitar processos longos, custosos e desgastantes.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 5: Interatividade (Ferramentas) -->
+    <section id="interatividade" class="py-20 bg-dark-800 border-y border-white/5">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-serif text-white mb-4">Ferramentas Online</h2>
+                <p class="text-gray-400">Recursos rápidos para auxiliar sua tomada de decisão inicial.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                
+                <!-- 1. Assistente de Diagnóstico -->
+                <div class="bg-dark-700 p-8 rounded-sm shadow-xl border border-white/5 reveal">
+                    <h3 class="text-xl text-gold-500 font-serif mb-4 flex items-center gap-2">
+                        <i class="fas fa-robot"></i> Assistente de Diagnóstico
+                    </h3>
+                    
+                    <div id="quiz-container">
+                        <!-- Step 1 -->
+                        <div id="q1" class="quiz-step">
+                            <p class="text-white mb-4">Quem precisa de assessoria jurídica hoje?</p>
+                            <div class="space-y-2">
+                                <button onclick="nextQ(1, 'Empresa')" class="w-full text-left p-3 bg-dark-800 hover:bg-dark-900 border border-gray-700 text-gray-300 rounded transition">Minha Empresa</button>
+                                <button onclick="nextQ(1, 'Pessoal')" class="w-full text-left p-3 bg-dark-800 hover:bg-dark-900 border border-gray-700 text-gray-300 rounded transition">Eu (Pessoa Física)</button>
+                            </div>
+                        </div>
+                        <!-- Step 2 -->
+                        <div id="q2" class="quiz-step hidden">
+                            <p class="text-white mb-4">Qual a natureza do problema?</p>
+                            <div class="space-y-2">
+                                <button onclick="finishQuiz('financeiro')" class="w-full text-left p-3 bg-dark-800 hover:bg-dark-900 border border-gray-700 text-gray-300 rounded transition">Contratos / Cobranças</button>
+                                <button onclick="finishQuiz('familia')" class="w-full text-left p-3 bg-dark-800 hover:bg-dark-900 border border-gray-700 text-gray-300 rounded transition">Família / Herança</button>
+                                <button onclick="finishQuiz('trabalho')" class="w-full text-left p-3 bg-dark-800 hover:bg-dark-900 border border-gray-700 text-gray-300 rounded transition">Questões Trabalhistas</button>
+                            </div>
+                        </div>
+                        <!-- Result -->
+                        <div id="q-result" class="quiz-step hidden text-center">
+                            <div class="text-4xl text-gold-500 mb-3"><i class="fas fa-check-circle"></i></div>
+                            <h4 class="text-white font-bold text-lg mb-2">Recomendação:</h4>
+                            <p id="recommendation-text" class="text-gray-300 mb-6"></p>
+                            <a href="#contato" class="inline-block px-6 py-2 bg-gold-600 text-dark-900 font-bold rounded">Agendar Especialista</a>
+                            <button onclick="resetQuiz()" class="block w-full text-center mt-4 text-sm text-gray-500 hover:text-white">Reiniciar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Simulador de Honorários Básicos -->
+                <div class="bg-dark-700 p-8 rounded-sm shadow-xl border border-white/5 reveal" style="transition-delay: 200ms;">
+                    <h3 class="text-xl text-gold-500 font-serif mb-4 flex items-center gap-2">
+                        <i class="fas fa-calculator"></i> Simulador de Honorários Iniciais
+                    </h3>
+                    <p class="text-xs text-gray-500 mb-6 italic">*Valores estimados para consultas e análises iniciais. Não vinculativo.</p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-gray-400 text-sm mb-2">Tipo de Serviço</label>
+                            <select id="sim-service" class="w-full bg-dark-900 border border-gray-700 text-white p-2 rounded focus:border-gold-500 outline-none">
+                                <option value="0">Selecione...</option>
+                                <option value="450">Consulta Verbal (1h)</option>
+                                <option value="850">Parecer Escrito Simples</option>
+                                <option value="1200">Análise Contratual (até 10 pág.)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 text-sm mb-2">Urgência</label>
+                            <select id="sim-urgency" class="w-full bg-dark-900 border border-gray-700 text-white p-2 rounded focus:border-gold-500 outline-none">
+                                <option value="1">Normal (Agendamento padrão)</option>
+                                <option value="1.5">Alta (Até 48h)</option>
+                                <option value="2">Emergência Imediata</option>
+                            </select>
+                        </div>
+                        <button onclick="calculateFee()" class="w-full py-2 border border-gold-500 text-gold-500 hover:bg-gold-500 hover:text-dark-900 transition font-bold uppercase text-sm">Calcular Estimativa</button>
+                        
+                        <div id="sim-result" class="hidden mt-4 p-4 bg-dark-900 border-l-4 border-gold-500">
+                            <p class="text-gray-400 text-sm">Estimativa de investimento:</p>
+                            <p class="text-2xl text-white font-bold" id="sim-value">R$ 0,00</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 6: Depoimentos -->
+    <section class="py-20 bg-dark-900">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <span class="text-gold-500 font-bold uppercase tracking-widest text-sm">Resultados</span>
+                <h2 class="text-3xl md:text-4xl font-serif text-white mt-2">Histórias reais de quem confiou.</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-dark-800 p-8 border border-white/5 relative reveal">
+                    <i class="fas fa-quote-right absolute top-6 right-6 text-gold-700 text-4xl opacity-50"></i>
+                    <p class="text-gray-300 mb-6 italic leading-relaxed">"O escritório me orientou com clareza e evitou que minha empresa entrasse em uma disputa longa. Profissionais sérios e extremamente competentes."</p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-gray-600 rounded-full flex items-center justify-center text-white font-bold">BH</div>
+                        <div>
+                            <h4 class="text-white font-bold">Bruno H.</h4>
+                            <span class="text-gold-500 text-xs uppercase">Empresário</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-dark-800 p-8 border border-white/5 relative reveal" style="transition-delay: 200ms;">
+                    <i class="fas fa-quote-right absolute top-6 right-6 text-gold-700 text-4xl opacity-50"></i>
+                    <p class="text-gray-300 mb-6 italic leading-relaxed">"Consegui resolver meu processo trabalhista com rapidez e segurança. A equipe é impecável, me mantiveram informada o tempo todo."</p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-gray-600 rounded-full flex items-center justify-center text-white font-bold">JR</div>
+                        <div>
+                            <h4 class="text-white font-bold">Juliana R.</h4>
+                            <span class="text-gold-500 text-xs uppercase">Cliente</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 7: Blog -->
+    <section id="blog" class="py-20 bg-dark-800">
+        <div class="container mx-auto px-6">
+            <h2 class="text-3xl font-serif text-white mb-10 border-l-4 border-gold-500 pl-4">Conteúdo Jurídico Atualizado</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Article 1 -->
+                <article class="bg-dark-900 group hover:-translate-y-2 transition duration-300 border border-white/5 overflow-hidden reveal">
+                    <div class="h-48 bg-gray-800 relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gold-600/20 group-hover:bg-gold-600/0 transition"></div>
+                        <img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover" alt="Riscos trabalhistas">
+                    </div>
+                    <div class="p-6">
+                        <span class="text-gold-500 text-xs font-bold uppercase">Empresarial</span>
+                        <h3 class="text-white text-lg font-bold mt-2 mb-3 group-hover:text-gold-400 transition">Como proteger sua empresa de riscos trabalhistas</h3>
+                        <a href="#" class="text-gray-400 text-sm hover:text-white flex items-center gap-2">Ler artigo <i class="fas fa-arrow-right text-xs"></i></a>
+                    </div>
+                </article>
+
+                <!-- Article 2 -->
+                <article class="bg-dark-900 group hover:-translate-y-2 transition duration-300 border border-white/5 overflow-hidden reveal" style="transition-delay: 100ms;">
+                    <div class="h-48 bg-gray-800 relative">
+                        <img src="https://images.unsplash.com/photo-1521791055366-0d553872125f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover" alt="Acordo Judicial">
+                    </div>
+                    <div class="p-6">
+                        <span class="text-gold-500 text-xs font-bold uppercase">Cível</span>
+                        <h3 class="text-white text-lg font-bold mt-2 mb-3 group-hover:text-gold-400 transition">Diferença entre acordo judicial e extrajudicial</h3>
+                        <a href="#" class="text-gray-400 text-sm hover:text-white flex items-center gap-2">Ler artigo <i class="fas fa-arrow-right text-xs"></i></a>
+                    </div>
+                </article>
+
+                <!-- Article 3 -->
+                <article class="bg-dark-900 group hover:-translate-y-2 transition duration-300 border border-white/5 overflow-hidden reveal" style="transition-delay: 200ms;">
+                    <div class="h-48 bg-gray-800 relative">
+                        <img src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover" alt="Sucessões">
+                    </div>
+                    <div class="p-6">
+                        <span class="text-gold-500 text-xs font-bold uppercase">Família</span>
+                        <h3 class="text-white text-lg font-bold mt-2 mb-3 group-hover:text-gold-400 transition">Planejamento sucessório: por que esperar pode sair caro</h3>
+                        <a href="#" class="text-gray-400 text-sm hover:text-white flex items-center gap-2">Ler artigo <i class="fas fa-arrow-right text-xs"></i></a>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 8: Contact & Location -->
+    <section id="contato" class="relative bg-dark-950 pt-20 pb-10">
+        <div class="container mx-auto px-6 mb-16">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Contact Form Area -->
+                <div class="reveal">
+                    <span class="text-gold-500 font-bold uppercase tracking-widest text-sm">Contato</span>
+                    <h2 class="text-4xl font-serif text-white mt-2 mb-6">Agende com sigilo e prioridade.</h2>
+                    <p class="text-gray-400 mb-8">Envie sua mensagem ou solicite uma análise inicial. Atendimento exclusivo e profissional.</p>
+
+                    <form onsubmit="event.preventDefault(); alert('Mensagem enviada com sucesso! Entraremos em contato em breve.');" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <input type="text" placeholder="Nome Completo" class="w-full bg-dark-800 border border-gray-700 text-white p-4 focus:border-gold-500 focus:outline-none transition">
+                            <input type="tel" placeholder="Telefone / WhatsApp" class="w-full bg-dark-800 border border-gray-700 text-white p-4 focus:border-gold-500 focus:outline-none transition">
+                        </div>
+                        <input type="email" placeholder="E-mail" class="w-full bg-dark-800 border border-gray-700 text-white p-4 focus:border-gold-500 focus:outline-none transition">
+                        <textarea rows="4" placeholder="Breve relato do caso..." class="w-full bg-dark-800 border border-gray-700 text-white p-4 focus:border-gold-500 focus:outline-none transition"></textarea>
+                        
+                        <button type="submit" class="w-full bg-gold-600 text-dark-900 font-bold uppercase tracking-wider py-4 hover:bg-gold-500 transition shadow-lg">
+                            Enviar Solicitação
+                        </button>
+                    </form>
+                    
+                    <div class="mt-8 flex flex-col md:flex-row gap-6">
+                        <a href="https://wa.me/5531998214343" class="flex items-center gap-3 text-white hover:text-gold-400 transition">
+                            <i class="fab fa-whatsapp text-2xl text-green-500"></i>
+                            <div>
+                                <span class="block text-xs text-gray-500 uppercase">WhatsApp</span>
+                                <span class="font-bold">(31) 99821-4343</span>
+                            </div>
+                        </a>
+                        <a href="mailto:contato@figueiredoeamareladv.com" class="flex items-center gap-3 text-white hover:text-gold-400 transition">
+                            <i class="fas fa-envelope text-2xl text-gold-500"></i>
+                            <div>
+                                <span class="block text-xs text-gray-500 uppercase">E-mail</span>
+                                <span class="font-bold">contato@figueiredoeamareladv.com</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Map & Info -->
+                <div class="bg-dark-900 border border-white/5 p-4 reveal" style="transition-delay: 200ms;">
+                    <div class="mb-6">
+                        <h3 class="text-white font-serif text-xl mb-2">Figueiredo & Amaral</h3>
+                        <p class="text-gray-400"><i class="fas fa-map-marker-alt text-gold-500 mr-2"></i>Av. do Contorno, 7011 – 12º Andar<br>Savassi – Belo Horizonte/MG</p>
+                    </div>
+                    <!-- Leaflet Map Container -->
+                    <div id="map" class="grayscale hover:grayscale-0 transition duration-700 rounded-sm"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="border-t border-white/5 pt-8">
+            <div class="container mx-auto px-6 flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
+                <p>&copy; 2025 Figueiredo & Amaral Sociedade de Advogados. Todos os direitos reservados.</p>
+                <div class="flex gap-4 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-gold-500">Privacidade</a>
+                    <a href="#" class="hover:text-gold-500">OAB/MG</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scripts -->
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // --- Mobile Menu Logic ---
+        const btn = document.getElementById('mobile-menu-btn');
+        const menu = document.getElementById('mobile-menu');
+
+        btn.addEventListener('click', () => {
+            menu.classList.toggle('hidden');
+            menu.classList.toggle('flex');
+        });
+
+        // Close menu on link click
+        menu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                menu.classList.add('hidden');
+                menu.classList.remove('flex');
+            });
+        });
+
+        // --- Scroll Animation (Intersection Observer) ---
+        const revealElements = document.querySelectorAll('.reveal');
+
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    revealObserver.unobserve(entry.target); // Only animate once
+                }
+            });
+        }, {
+            root: null,
+            threshold: 0.15,
+        });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+
+        // --- Navbar Scroll Effect ---
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('shadow-lg', 'bg-dark-900/95');
+                navbar.classList.remove('py-4');
+                navbar.classList.add('py-2');
+            } else {
+                navbar.classList.remove('shadow-lg', 'bg-dark-900/95');
+                navbar.classList.add('py-4');
+                navbar.classList.remove('py-2');
+            }
+        });
+
+
+        // --- Interactive Quiz Logic ---
+        let userProfile = '';
+
+        function nextQ(current, choice) {
+            if (current === 1) {
+                userProfile = choice;
+                document.getElementById('q1').classList.add('hidden');
+                document.getElementById('q2').classList.remove('hidden');
+                document.getElementById('q2').classList.add('animate-fade-in');
+            }
+        }
+
+        function finishQuiz(problemType) {
+            document.getElementById('q2').classList.add('hidden');
+            document.getElementById('q-result').classList.remove('hidden');
+            
+            const recText = document.getElementById('recommendation-text');
+            
+            // Logic for recommendation
+            let text = "";
+            if (problemType === 'financeiro') {
+                text = userProfile === 'Empresa' 
+                    ? "Para sua segurança patrimonial, indicamos nossa área de <strong>Direito Empresarial e Contratos</strong>. Ideal para blindagem jurídica." 
+                    : "Sugerimos uma análise de <strong>Direito Civil</strong> para resolver disputas contratuais ou cobranças.";
+            } else if (problemType === 'familia') {
+                 text = "A área de <strong>Família & Sucessões</strong> é a mais indicada. Tratamos esses casos com absoluto sigilo e mediação quando possível.";
+            } else if (problemType === 'trabalho') {
+                text = userProfile === 'Empresa'
+                    ? "Sua empresa precisa de <strong>Compliance Trabalhista</strong> para mitigar riscos."
+                    : "Para defesa de seus direitos, nossa equipe de <strong>Direito Trabalhista</strong> fará uma análise detalhada do seu caso.";
+            }
+            recText.innerHTML = text;
+        }
+
+        function resetQuiz() {
+            document.getElementById('q-result').classList.add('hidden');
+            document.getElementById('q1').classList.remove('hidden');
+        }
+
+
+        // --- Fee Simulator Logic ---
+        function calculateFee() {
+            const serviceVal = parseFloat(document.getElementById('sim-service').value);
+            const urgencyMult = parseFloat(document.getElementById('sim-urgency').value);
+            const resultDiv = document.getElementById('sim-result');
+            const valueSpan = document.getElementById('sim-value');
+
+            if (serviceVal === 0) {
+                alert("Por favor, selecione um tipo de serviço.");
+                return;
+            }
+
+            let total = serviceVal * urgencyMult;
+            
+            // Formatting currency
+            let formatted = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            valueSpan.innerText = formatted;
+            resultDiv.classList.remove('hidden');
+        }
+
+
+        // --- Leaflet Map Integration (Savassi, BH) ---
+        // Coordinates for Savassi roughly: -19.9324, -43.9304
+        document.addEventListener("DOMContentLoaded", function() {
+            // Check if Leaflet is loaded
+            if (typeof L !== 'undefined') {
+                var map = L.map('map').setView([-19.9324, -43.9304], 15);
+
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                    subdomains: 'abcd',
+                    maxZoom: 20
+                }).addTo(map);
+
+                // Custom Icon (Gold marker approximation)
+                var goldIcon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: "<div style='background-color:#D4AF37; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px #D4AF37;'></div>",
+                    iconSize: [12, 12],
+                    iconAnchor: [6, 6]
+                });
+
+                L.marker([-19.9324, -43.9304], {icon: goldIcon}).addTo(map)
+                    .bindPopup('<b>Figueiredo & Amaral</b><br>Savassi, BH.')
+                    .openPopup();
+            }
+        });
+
+    </script>
+</body>
+</html>
